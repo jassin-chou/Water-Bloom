@@ -4,10 +4,10 @@
   --paper: #fffdf8;
   --soft: #f6f3ee;
   --line: #ded9cf;
-  --green: #1f7a5b;
-  --green-2: #dff1e8;
-  --blue: #285f9d;
-  --blue-2: #e6eef8;
+  --green: #256f9f;
+  --green-2: #e3f2fb;
+  --blue: #256f9f;
+  --blue-2: #e3f2fb;
   --rose: #bd4a56;
   --rose-2: #fae8ea;
   --gold: #a86f13;
@@ -32,7 +32,7 @@ body {
   color: var(--ink);
   letter-spacing: 0;
   background:
-    linear-gradient(135deg, rgba(31, 122, 91, .10), transparent 34%),
+    linear-gradient(135deg, rgba(37, 111, 159, .11), transparent 34%),
     linear-gradient(225deg, rgba(40, 95, 157, .10), transparent 31%),
     #eee9df;
 }
@@ -163,8 +163,8 @@ svg {
 
 .mobile-tabs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
   padding: 9px;
   background: #f3efe7;
   border-bottom: 1px solid rgba(88, 78, 63, .10);
@@ -179,7 +179,7 @@ svg {
   border-radius: 7px;
   background: transparent;
   color: #69645d;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
 }
 
@@ -303,6 +303,14 @@ svg {
 .section-title + .card,
 .collection-grid + .card {
   margin-top: 12px;
+}
+
+.card + .collection-grid {
+  margin-top: 14px;
+}
+
+.section-title + .collection-grid {
+  margin-top: 16px;
 }
 
 .card-head,
@@ -471,7 +479,15 @@ svg {
   color: #fff;
 }
 
-.primary-button:disabled {
+.primary-button:disabled,
+.soft-button:disabled,
+.ghost-button:disabled {
+  cursor: not-allowed;
+  background: #b9c9c0;
+  color: #fff;
+}
+
+.save-button:disabled {
   cursor: not-allowed;
   background: #b9c9c0;
 }
@@ -552,6 +568,194 @@ svg {
   display: grid;
   gap: 8px;
   margin-top: 12px;
+}
+
+.calendar-top,
+.calendar-week,
+.water-calendar {
+  display: grid;
+}
+
+.calendar-top {
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.calendar-week,
+.water-calendar {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.calendar-week {
+  margin-bottom: 7px;
+  color: #9a9389;
+  font-size: 11px;
+  font-weight: 950;
+  text-align: center;
+}
+
+.water-day {
+  --fill: 0%;
+  position: relative;
+  min-height: 62px;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  gap: 2px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 7px 3px 6px;
+  background: #faf7f0;
+  color: #625d55;
+  transition: border-color .16s ease, transform .16s ease, background .16s ease;
+}
+
+.water-day::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--fill);
+  background: rgba(45, 140, 158, .18);
+  transition: height .25s ease;
+}
+
+.water-day span,
+.water-day i,
+.water-day b {
+  position: relative;
+  z-index: 1;
+}
+
+.water-day span {
+  font-size: 10px;
+  font-weight: 950;
+}
+
+.water-day i {
+  width: 18px;
+  height: 22px;
+  border-radius: 999px 999px 999px 8px;
+  background: #ddd6cb;
+  transform: rotate(45deg);
+}
+
+.water-day b {
+  min-height: 11px;
+  color: #4b655d;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.water-day.low::before { background: rgba(45, 140, 158, .20); }
+.water-day.mid::before { background: rgba(31, 122, 91, .22); }
+.water-day.high::before { background: rgba(168, 111, 19, .22); }
+.water-day.full::before { background: rgba(31, 122, 91, .34); }
+.water-day.low i { background: #93cfd6; }
+.water-day.mid i { background: #87c9a8; }
+.water-day.high i { background: #f3b562; }
+.water-day.full i { background: var(--green); }
+
+.water-day:hover,
+.water-day.active {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+  background: #fff;
+}
+
+.water-day.today::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rose);
+}
+
+.water-day.blank {
+  min-height: 62px;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.selected-day-card {
+  margin-top: 12px;
+}
+
+.calendar-day-visual {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.calendar-drop {
+  --value: 0deg;
+  width: 72px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, #fff 0 56%, transparent 57%),
+    conic-gradient(var(--aqua) var(--value), #ece7dc 0);
+  color: var(--aqua);
+}
+
+.calendar-drop span {
+  width: 28px;
+  height: 28px;
+}
+
+.calendar-drop.compact {
+  width: 56px;
+}
+
+.calendar-entry-summary {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: #faf7f0;
+}
+
+.calendar-entry-summary strong {
+  display: block;
+  color: #17545f;
+  font-size: 20px;
+}
+
+.calendar-entry-summary span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.calendar-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: #faf7f0;
+}
+
+.two-cols {
+  grid-template-columns: 1fr 1fr;
 }
 
 .record-row,
@@ -662,15 +866,19 @@ svg {
 .collection-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 12px;
+  align-items: stretch;
+  grid-auto-rows: minmax(238px, auto);
 }
 
 .flower-card {
-  min-height: 168px;
+  min-height: 238px;
   padding: 12px;
-  display: grid;
-  align-content: space-between;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: visible;
   background: var(--soft-bg, #fff);
 }
 
@@ -719,8 +927,10 @@ svg {
 }
 
 .plant-art.small {
-  width: 82px;
-  height: 108px;
+  width: 104px;
+  height: 136px;
+  transform: scale(.74);
+  margin: -18px auto -18px;
 }
 
 .plant-art.tiny {
@@ -927,11 +1137,13 @@ svg {
 .medal-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 12px;
+  grid-auto-rows: minmax(164px, auto);
+  margin-top: 12px;
 }
 
 .medal-card {
-  min-height: 150px;
+  min-height: 164px;
   padding: 12px;
   display: grid;
   align-content: space-between;
@@ -993,11 +1205,11 @@ svg {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-top: 12px;
+  margin: 12px 0 0;
 }
 
 .stat-box {
-  min-height: 74px;
+  min-height: 82px;
   display: grid;
   align-content: center;
   gap: 3px;
@@ -1015,13 +1227,14 @@ svg {
   color: var(--muted);
   font-size: 10px;
   font-weight: 900;
+  line-height: 1.25;
 }
 
 .source-card {
-  padding: 12px;
+  padding: 13px;
   display: grid;
   grid-template-columns: 34px 1fr;
-  gap: 10px;
+  gap: 12px;
   text-decoration: none;
   color: inherit;
 }
@@ -1040,8 +1253,9 @@ svg {
 }
 
 .source-card p {
-  margin: 3px 0 0;
+  margin: 5px 0 0;
   font-size: 11px;
+  line-height: 1.62;
 }
 
 .modal-backdrop {
@@ -1049,24 +1263,55 @@ svg {
   inset: 0;
   z-index: 20;
   display: none;
-  align-items: flex-end;
-  padding: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
   background: rgba(23, 23, 23, .36);
+  backdrop-filter: blur(8px);
 }
 
 .modal-backdrop.open {
   display: flex;
 }
 
+#calendarEntryModal {
+  z-index: 24;
+}
+
+#onboardingModal {
+  z-index: 30;
+}
+
+#revealModal {
+  z-index: 34;
+}
+
+#medalModal {
+  z-index: 38;
+}
+
+#safetyModal {
+  z-index: 44;
+}
+
 .entry-modal {
   width: 100%;
-  max-height: 92%;
+  max-width: 358px;
+  max-height: min(92%, 690px);
   overflow: auto;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, .55);
   background: var(--paper);
   box-shadow: 0 24px 70px rgba(23, 23, 23, .24);
-  padding: 16px;
+  padding: 18px;
+  line-height: 1.62;
+  scrollbar-width: none;
+}
+
+.entry-modal::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .modal-head {
@@ -1074,7 +1319,7 @@ svg {
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .modal-head h2 {
@@ -1083,10 +1328,10 @@ svg {
 }
 
 .modal-head p {
-  margin: 5px 0 0;
+  margin: 7px 0 0;
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.7;
 }
 
 .modal-close {
@@ -1095,9 +1340,25 @@ svg {
   height: 34px;
 }
 
+.entry-modal .save-button,
+.entry-modal .soft-button,
+.entry-modal .ghost-button,
+.entry-modal .primary-button {
+  width: 100%;
+}
+
+.entry-modal .tiny-copy,
+.entry-modal .field-label {
+  line-height: 1.68;
+}
+
+.full-width {
+  width: 100%;
+}
+
 .choice-stack {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .choice-card {
@@ -1105,8 +1366,8 @@ svg {
   min-height: 58px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px;
+  gap: 12px;
+  padding: 12px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background: #fff;
@@ -1136,10 +1397,10 @@ svg {
 
 .choice-card small {
   display: block;
-  margin-top: 2px;
+  margin-top: 4px;
+  line-height: 1.55;
   color: var(--muted);
   font-size: 11px;
-  line-height: 1.35;
 }
 
 .quiz-progress {
@@ -1202,7 +1463,7 @@ svg {
   text-align: center;
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.7;
 }
 
 .medal-pop {
@@ -1303,5 +1564,24 @@ svg {
   .mobile-tabs {
     gap: 5px;
     padding: 8px;
+  }
+
+  .mobile-tab {
+    min-height: 38px;
+    font-size: 9px;
+  }
+
+  .calendar-week,
+  .water-calendar {
+    gap: 5px;
+  }
+
+  .water-day {
+    min-height: 58px;
+    padding-inline: 2px;
+  }
+
+  .two-cols {
+    grid-template-columns: 1fr;
   }
 }

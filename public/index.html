@@ -34,6 +34,7 @@
         <nav class="mobile-tabs" aria-label="主要頁面">
           <button class="mobile-tab active" type="button" data-screen="home"><span data-icon="home"></span><b>首頁</b></button>
           <button class="mobile-tab" type="button" data-screen="cups"><span data-icon="cup"></span><b>水杯</b></button>
+          <button class="mobile-tab" type="button" data-screen="calendar"><span data-icon="calendar"></span><b>月曆</b></button>
           <button class="mobile-tab" type="button" data-screen="garden"><span data-icon="sprout"></span><b>花園</b></button>
           <button class="mobile-tab" type="button" data-screen="medals"><span data-icon="medal"></span><b>獎牌</b></button>
           <button class="mobile-tab" type="button" data-screen="settings"><span data-icon="settings"></span><b>設定</b></button>
@@ -42,6 +43,7 @@
         <div class="phone-body">
           <section class="screen active" id="screen-home"></section>
           <section class="screen" id="screen-cups"></section>
+          <section class="screen" id="screen-calendar"></section>
           <section class="screen" id="screen-garden"></section>
           <section class="screen" id="screen-medals"></section>
           <section class="screen" id="screen-settings"></section>
@@ -80,6 +82,36 @@
         <div class="modal-backdrop" id="medalModal" aria-hidden="true">
           <div class="entry-modal medal-pop" role="dialog" aria-modal="true" aria-labelledby="medalTitle">
             <div id="medalContent"></div>
+          </div>
+        </div>
+
+        <div class="modal-backdrop" id="safetyModal" aria-hidden="true">
+          <div class="entry-modal safety-card" role="dialog" aria-modal="true" aria-labelledby="safetyTitle">
+            <div class="modal-head">
+              <div>
+                <h2 id="safetyTitle">這次先不要記錄</h2>
+                <p id="safetySub">短時間大量喝水可能造成低血鈉風險。</p>
+              </div>
+              <button class="modal-close" id="closeSafety" type="button" aria-label="關閉">
+                <span data-icon="x"></span>
+              </button>
+            </div>
+            <div id="safetyContent"></div>
+          </div>
+        </div>
+
+        <div class="modal-backdrop" id="calendarEntryModal" aria-hidden="true">
+          <div class="entry-modal calendar-entry-card" role="dialog" aria-modal="true" aria-labelledby="calendarEntryTitle">
+            <div class="modal-head">
+              <div>
+                <h2 id="calendarEntryTitle">補填喝水</h2>
+                <p id="calendarEntrySub">補上的水也會加入可灌溉水量。</p>
+              </div>
+              <button class="modal-close" id="closeCalendarEntry" type="button" aria-label="關閉">
+                <span data-icon="x"></span>
+              </button>
+            </div>
+            <div id="calendarEntryContent"></div>
           </div>
         </div>
       </div>

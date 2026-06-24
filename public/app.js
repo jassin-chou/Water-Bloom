@@ -4,9 +4,13 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const userId = new URLSearchParams(location.search).get('userId') || localStorage.getItem('waterBloomUserId') || 'main';
 localStorage.setItem('waterBloomUserId', userId);
 
+const MAX_SINGLE_RECORD_ML = 1000;
+const MAX_DAILY_TOTAL_ML = 6000;
+
 const ICONS = {
   home: '<svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-8.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   cup: '<svg viewBox="0 0 24 24"><path d="M7 4h9l-1 14a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3L7 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 8h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24"><path d="M6 4v3M18 4v3M4 9h16M6 6h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   sprout: '<svg viewBox="0 0 24 24"><path d="M12 21V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 12c-5-.3-7-3-7-7 5 .2 7.2 2.8 7 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 15c5-.2 7-2.8 7-7-5 .2-7.2 2.8-7 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   medal: '<svg viewBox="0 0 24 24"><path d="m8 3 4 5 4-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m10 14 1.3 1.3L15 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   settings: '<svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 13v-2l2.1-.5c.2-.7.5-1.3.8-1.9L5.8 6.7 7.2 5.3l1.9 1.1c.6-.3 1.2-.6 1.9-.8L11.5 3h2l.5 2.6c.7.2 1.3.5 1.9.8l1.9-1.1 1.4 1.4-1.1 1.9c.3.6.6 1.2.8 1.9l2.1.5v2l-2.1.5c-.2.7-.5 1.3-.8 1.9l1.1 1.9-1.4 1.4-1.9-1.1c-.6.3-1.2.6-1.9.8l-.5 2.1h-2l-.5-2.1c-.7-.2-1.3-.5-1.9-.8l-1.9 1.1-1.4-1.4 1.1-1.9c-.3-.6-.6-1.2-.8-1.9L4 13Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
@@ -55,6 +59,11 @@ const SOURCES = [
     title: 'Eat for Health 水分建議',
     url: 'https://www.eatforhealth.gov.au/nutrient-reference-values/nutrients/water',
     note: '孕期與哺乳期水分需求的 POC 參考。'
+  },
+  {
+    title: 'Cleveland Clinic 水中毒提醒',
+    url: 'https://my.clevelandclinic.org/health/diseases/water-intoxication',
+    note: '短時間大量飲水可能太多，POC 以每筆 1000 ml 作為保護線。'
   }
 ];
 
@@ -133,7 +142,27 @@ const FLOWERS = [
   { id: 'whiteboat', name: '白舟花', kind: '花', trait: '白色花瓣像浮在水面的小船。', shape: 'lotus', rarity: 'common', colors: ['#fffdf8', '#dff3f4', '#d8e5f7'], core: '#2d8c9e', leaf: '#6aa37c', soft: '#f2fbfb', waterNeedMl: 1300 },
   { id: 'velvetleaf', name: '綠絨草', kind: '觀葉', trait: '葉面像絨布，喝飽水會變得很挺。', shape: 'herb', rarity: 'common', colors: ['#5fa66a', '#a6d8a6', '#d7e2bf'], core: '#1f7a5b', leaf: '#518f5c', soft: '#edf8f2', waterNeedMl: 1180 },
   { id: 'aurorastar', name: '霞光星花', kind: '花', trait: '花瓣從粉到金，像一小段日出。', shape: 'star', rarity: 'legend', colors: ['#fa9aa5', '#f6d365', '#d8cbed'], core: '#bd4a56', leaf: '#6d9f83', soft: '#fff1f2', waterNeedMl: 2600 },
-  { id: 'rainmoss', name: '雨窗苔', kind: '苔植', trait: '水分越規律，苔面越像小小地毯。', shape: 'fern', rarity: 'common', colors: ['#c7d5aa', '#dff1e8', '#9ed9c0'], core: '#607545', leaf: '#6c9460', soft: '#f2f6e9', waterNeedMl: 1050 }
+  { id: 'rainmoss', name: '雨窗苔', kind: '苔植', trait: '水分越規律，苔面越像小小地毯。', shape: 'fern', rarity: 'common', colors: ['#c7d5aa', '#dff1e8', '#9ed9c0'], core: '#607545', leaf: '#6c9460', soft: '#f2f6e9', waterNeedMl: 1050 },
+  { id: 'dewbell', name: '露鈴花', kind: '花', trait: '透明小花像清晨掛在葉尖的水珠。', shape: 'bell', rarity: 'common', colors: ['#dff3f4', '#9fd8e2', '#fffdf8'], core: '#2d8c9e', leaf: '#6aa37c', soft: '#f2fbfb', waterNeedMl: 1200 },
+  { id: 'skyiris', name: '晴空鳶尾', kind: '花', trait: '藍白花瓣像乾淨天空被輕輕折起。', shape: 'orchid', rarity: 'uncommon', colors: ['#75b8d6', '#d8eef7', '#f6d365'], core: '#256f9f', leaf: '#5e9c86', soft: '#eef8fc', waterNeedMl: 1650 },
+  { id: 'applemint', name: '蘋果薄荷', kind: '香草', trait: '圓亮葉片帶一點甜甜的清香。', shape: 'herb', rarity: 'common', colors: ['#a8d88f', '#dff1e8', '#f6d365'], core: '#607545', leaf: '#5f9f68', soft: '#f2f8ea', waterNeedMl: 1120 },
+  { id: 'crystalfern', name: '水晶蕨', kind: '蕨類', trait: '葉脈像半透明玻璃，喝飽水會發亮。', shape: 'fern', rarity: 'rare', colors: ['#b8d8f2', '#f8fbff', '#d7d0ef'], core: '#6d87aa', leaf: '#6b9f91', soft: '#eef7fb', waterNeedMl: 2050 },
+  { id: 'plumstar', name: '梅星花', kind: '花', trait: '深粉花瓣中間藏著一顆小星。', shape: 'star', rarity: 'uncommon', colors: ['#d65b72', '#ffd0d5', '#f6b1c3'], core: '#8d2b3b', leaf: '#6d9f83', soft: '#fff0f3', waterNeedMl: 1500 },
+  { id: 'silverlotus', name: '銀露蓮', kind: '水生花', trait: '銀白花瓣會在水面上慢慢展開。', shape: 'lotus', rarity: 'rare', colors: ['#f8fbff', '#d8e5f7', '#94a3b8'], core: '#475569', leaf: '#6aa37c', soft: '#eef2f7', waterNeedMl: 2200 },
+  { id: 'mangodaisy', name: '芒果小菊', kind: '花', trait: '橘黃花瓣像小小一口夏天。', shape: 'daisy', rarity: 'common', colors: ['#f2c94c', '#f2994a', '#fff5a8'], core: '#c97816', leaf: '#6f9d60', soft: '#fff5dd', waterNeedMl: 1180 },
+  { id: 'jadecactus', name: '玉露仙掌', kind: '多肉', trait: '胖胖葉片把水分收藏得很安靜。', shape: 'cactus', rarity: 'common', colors: ['#c7d5aa', '#dff1e8', '#87c9a8'], core: '#1f7a5b', leaf: '#527f62', soft: '#edf8f2', waterNeedMl: 1450 },
+  { id: 'rubyberry', name: '紅寶莓', kind: '藤果', trait: '灌溉越穩定，果實顏色越亮。', shape: 'berry', rarity: 'uncommon', colors: ['#bd4a56', '#fa9aa5', '#ffd0d5'], core: '#7a2630', leaf: '#689a71', soft: '#fae8ea', waterNeedMl: 1700 },
+  { id: 'cloudorchid', name: '雲白蘭', kind: '花', trait: '花瓣像柔軟白雲，開得很安靜。', shape: 'orchid', rarity: 'common', colors: ['#fffdf8', '#f3f2ed', '#d8e5f7'], core: '#7a93ac', leaf: '#5e9c86', soft: '#f8f7f2', waterNeedMl: 1350 },
+  { id: 'amberleaf', name: '琥珀葉', kind: '觀葉', trait: '葉片邊緣像被陽光染過。', shape: 'herb', rarity: 'uncommon', colors: ['#f3b562', '#d7e2bf', '#f8d7a8'], core: '#9d5f10', leaf: '#8fa36a', soft: '#fff1de', waterNeedMl: 1550 },
+  { id: 'nightberry', name: '夜藍莓', kind: '藤果', trait: '深藍果實像夜裡的小燈。', shape: 'berry', rarity: 'rare', colors: ['#475569', '#94a3b8', '#b8d8f2'], core: '#1f2937', leaf: '#5f8f77', soft: '#eef2f7', waterNeedMl: 2050 },
+  { id: 'greenteafern', name: '綠茶蕨', kind: '蕨類', trait: '像一杯淡淡綠茶，越養越舒展。', shape: 'fern', rarity: 'common', colors: ['#8fa36a', '#d7e2bf', '#c7d5aa'], core: '#607545', leaf: '#6f8753', soft: '#f2f6e9', waterNeedMl: 1080 },
+  { id: 'pearlorchid', name: '珍珠蘭', kind: '花', trait: '花心像一顆小珍珠，會在成熟時亮起。', shape: 'orchid', rarity: 'rare', colors: ['#fffdf8', '#d7d0ef', '#f6d365'], core: '#a86f13', leaf: '#6aa37c', soft: '#f6f3fb', waterNeedMl: 2250 },
+  { id: 'sunsetlotus', name: '晚霞蓮', kind: '水生花', trait: '花瓣像日落前最後一片暖光。', shape: 'lotus', rarity: 'legend', colors: ['#ff8a65', '#f6d365', '#fa9aa5'], core: '#bd4a56', leaf: '#699c78', soft: '#fff0ea', waterNeedMl: 2700 },
+  { id: 'mintbell', name: '薄荷鈴', kind: '花', trait: '小鈴花會把補水聲收成清脆節奏。', shape: 'bell', rarity: 'common', colors: ['#87c9a8', '#dff1e8', '#f8fbff'], core: '#1f7a5b', leaf: '#4fa47a', soft: '#edf8f2', waterNeedMl: 1250 },
+  { id: 'bluecrown', name: '藍冠花', kind: '花', trait: '成熟時花瓣會像小皇冠一樣張開。', shape: 'star', rarity: 'rare', colors: ['#4f8ec5', '#b8d8f2', '#d7d0ef'], core: '#285f9d', leaf: '#5e9c86', soft: '#eaf4ff', waterNeedMl: 2150 },
+  { id: 'sugargrass', name: '糖霜草', kind: '草花', trait: '白色小花像灑在葉尖的糖霜。', shape: 'daisy', rarity: 'common', colors: ['#fffdf8', '#dff3f4', '#ffe49a'], core: '#2d8c9e', leaf: '#6d9f83', soft: '#f7fbf8', waterNeedMl: 1160 },
+  { id: 'rosewoodbud', name: '玫木芽', kind: '幼木', trait: '細小枝芽會慢慢長成柔粉色樹冠。', shape: 'herb', rarity: 'uncommon', colors: ['#f6b1c3', '#d7e2bf', '#ffd6df'], core: '#d65b72', leaf: '#7b9a65', soft: '#fff0f4', waterNeedMl: 1750 },
+  { id: 'auroracactus', name: '極光仙掌', kind: '多肉', trait: '稀有花色像一段小小極光。', shape: 'cactus', rarity: 'legend', colors: ['#9c89b8', '#87c9a8', '#f6d365'], core: '#6656b8', leaf: '#527f62', soft: '#f1ecfb', waterNeedMl: 2850 }
 ];
 
 const MEDALS = [
@@ -161,6 +190,8 @@ const MEDALS = [
   { id: 'night-spring', name: '夜間小泉', desc: '晚上九點後完成喝水紀錄。', icon: 'moon', color: '#475569', soft: '#eef2f7', test: (s) => s.stats.nightLogs >= 1 },
   { id: 'records-ten', name: '十次滴答', desc: '累積十筆喝水紀錄。', icon: 'clock', color: '#2d8c9e', soft: '#dff3f4', test: (s) => s.stats.totalRecords >= 10 },
   { id: 'records-thirty', name: '三十次水聲', desc: '累積三十筆喝水紀錄。', icon: 'water', color: '#bd4a56', soft: '#fae8ea', test: (s) => s.stats.totalRecords >= 30 },
+  { id: 'calendar-backfill', name: '補水時光機', desc: '在月曆補記錄一次喝水。', icon: 'calendar', color: '#285f9d', soft: '#e6eef8', test: (s) => s.stats.calendarBackfills >= 1 },
+  { id: 'calendar-three-days', name: '日期澆花師', desc: '三個不同日期都有喝水紀錄。', icon: 'calendar', color: '#1f7a5b', soft: '#dff1e8', test: (s) => Object.values(s.days || {}).filter((day) => (day.drunkMl || 0) > 0).length >= 3 },
   { id: 'streak-three', name: '三日不斷線', desc: '連續三天達標。', icon: 'flame', color: '#d98200', soft: '#fff0da', test: (s) => s.stats.bestStreak >= 3 },
   { id: 'streak-seven', name: '七日清流', desc: '連續七天達標。', icon: 'shield', color: '#1f7a5b', soft: '#dff1e8', test: (s) => s.stats.bestStreak >= 7 },
   { id: 'garden-visitor', name: '圖鑑翻閱者', desc: '查看花園與獎牌收藏。', icon: 'book', color: '#6656b8', soft: '#f1ecfb', test: (s) => s.stats.visitedTabs.includes('garden') && s.stats.visitedTabs.includes('medals') },
@@ -196,6 +227,7 @@ const DEFAULT_STATE = {
     goalEdits: 0,
     morningLogs: 0,
     nightLogs: 0,
+    calendarBackfills: 0,
     visitedTabs: ['home']
   }
 };
@@ -204,6 +236,8 @@ let state = structuredClone(DEFAULT_STATE);
 let storageMode = 'memory';
 let activeScreen = 'home';
 let selectedCupIcon = 'leafCup';
+let selectedCalendarDate = todayKey();
+let calendarMonthKey = todayKey().slice(0, 7);
 let onboardingMode = 'start';
 let quizStepIndex = 0;
 let quizAnswers = {};
@@ -245,6 +279,31 @@ function shiftedDateKey(key, offset) {
   return todayKey(date);
 }
 
+function dateFromKey(key) {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function dateLabel(key) {
+  if (key === todayKey()) return '今天';
+  return dateFromKey(key).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' });
+}
+
+function monthLabel(monthKey) {
+  const [year, month] = monthKey.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString('zh-TW', { year: 'numeric', month: 'long' });
+}
+
+function shiftMonth(monthKey, offset) {
+  const [year, month] = monthKey.split('-').map(Number);
+  const date = new Date(year, month - 1 + offset, 1);
+  return todayKey(date).slice(0, 7);
+}
+
+function isFutureDate(key) {
+  return key > todayKey();
+}
+
 function clamp(number, min, max) {
   return Math.min(max, Math.max(min, number));
 }
@@ -275,12 +334,47 @@ function iconMarkup(name, className = 'button-icon') {
   return `<span class="${className}">${ICONS[name] || ICONS.drop}</span>`;
 }
 
-function today(s = state) {
-  const key = todayKey();
+function emptyDay(key) {
+  return { date: key, drunkMl: 0, irrigatedMl: 0, records: [], goalHitAt: null };
+}
+
+function dayForDate(key, s = state, create = true) {
   if (!s.days) s.days = {};
-  if (!s.days[key]) s.days[key] = { date: key, drunkMl: 0, irrigatedMl: 0, records: [], goalHitAt: null };
-  if (!Array.isArray(s.days[key].records)) s.days[key].records = [];
-  return s.days[key];
+  if (!s.days[key] && create) s.days[key] = emptyDay(key);
+  const day = s.days[key] || emptyDay(key);
+  if (!Array.isArray(day.records)) day.records = [];
+  return day;
+}
+
+function today(s = state) {
+  return dayForDate(todayKey(), s);
+}
+
+function dayWaterBalance(key) {
+  const day = dayForDate(key, state, false);
+  return Math.max(0, Number(day.drunkMl || 0) - Number(day.irrigatedMl || 0));
+}
+
+function irrigationSourceDates(preferredDate = null) {
+  const dates = Object.keys(state.days || {})
+    .filter((key) => dayWaterBalance(key) > 0)
+    .sort((a, b) => b.localeCompare(a));
+  if (!preferredDate || !dates.includes(preferredDate)) return dates;
+  return [preferredDate, ...dates.filter((key) => key !== preferredDate)];
+}
+
+function applyIrrigationSource(amount, preferredDate = null) {
+  let remaining = amount;
+  for (const key of irrigationSourceDates(preferredDate)) {
+    if (remaining <= 0) break;
+    const day = dayForDate(key);
+    const available = dayWaterBalance(key);
+    const used = Math.min(available, remaining);
+    if (used <= 0) continue;
+    day.irrigatedMl += used;
+    remaining -= used;
+  }
+  return amount - remaining;
 }
 
 function activeFlower(s = state) {
@@ -384,6 +478,67 @@ function nextReminderText() {
   const next = new Date(base.getTime() + state.reminderMinutes * 60 * 1000);
   if (!last) return `建議每 ${state.reminderMinutes} 分鐘補水`;
   return `下次補水 ${formatTime(next.toISOString())}`;
+}
+
+function hydrationSafetyIssue(date, amountMl) {
+  const amount = Math.round(Number(amountMl || 0));
+  const day = dayForDate(date);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return {
+      title: '請輸入有效水量',
+      body: '補記錄需要是大於 0 的 ml 數。'
+    };
+  }
+
+  if (amount > MAX_SINGLE_RECORD_ML) {
+    return {
+      title: '單次水量太高',
+      body: `這筆是 ${formatMl(amount)}。公開健康資料常提醒，短時間大量飲水可能超過腎臟排水能力；這個 POC 先把單筆上限設為 ${formatMl(MAX_SINGLE_RECORD_ML)}。`
+    };
+  }
+
+  if ((day.drunkMl || 0) + amount > MAX_DAILY_TOTAL_ML) {
+    return {
+      title: '當日水量超過保護線',
+      body: `${dateLabel(date)} 加上這筆會到 ${formatMl((day.drunkMl || 0) + amount)}。此 POC 先把單日紀錄上限設為 ${formatMl(MAX_DAILY_TOTAL_ML)}，如果真的需要更高水量，建議依運動、流汗與醫療狀況另外判斷。`
+    };
+  }
+
+  return null;
+}
+
+function showSafetyModal(issue) {
+  $('#safetyTitle').textContent = issue.title;
+  $('#safetySub').textContent = 'Water Bloom 先幫你擋下這筆紀錄。';
+  $('#safetyContent').innerHTML = `
+    <div class="source-card">
+      <span class="source-icon">${ICONS.shield}</span>
+      <span>
+        <strong>安全提醒</strong>
+        <p>${escapeHtml(issue.body)}</p>
+      </span>
+    </div>
+    <div class="source-list">
+      <a class="source-card" href="https://www.nationalacademies.org/read/10925/chapter/6" target="_blank" rel="noreferrer">
+        <span class="source-icon">${ICONS.book}</span>
+        <span><strong>National Academies</strong><p>急性水中毒和短時間大量飲水、超過腎臟約 0.7-1.0 L/hour 排水能力有關。</p></span>
+      </a>
+      <a class="source-card" href="https://my.clevelandclinic.org/health/diseases/water-intoxication" target="_blank" rel="noreferrer">
+        <span class="source-icon">${ICONS.book}</span>
+        <span><strong>Cleveland Clinic</strong><p>一般建議避免短時間喝下大量水，約每小時 1 公升以上可能太多。</p></span>
+      </a>
+    </div>
+    <button class="save-button" type="button" data-action="close-safety">${iconMarkup('check')}我知道了</button>
+  `;
+  $('#safetyModal').classList.add('open');
+  $('#safetyModal').setAttribute('aria-hidden', 'false');
+  hydrateIcons($('#safetyContent'));
+}
+
+function closeSafety() {
+  $('#safetyModal').classList.remove('open');
+  $('#safetyModal').setAttribute('aria-hidden', 'true');
 }
 
 function renderHome() {
@@ -556,6 +711,162 @@ function renderCups() {
   `;
 }
 
+function monthCells(monthKey) {
+  const [year, month] = monthKey.split('-').map(Number);
+  const first = new Date(year, month - 1, 1);
+  const startOffset = first.getDay();
+  const totalDays = new Date(year, month, 0).getDate();
+  const cells = [];
+  for (let index = 0; index < startOffset; index += 1) cells.push(null);
+  for (let day = 1; day <= totalDays; day += 1) {
+    cells.push(todayKey(new Date(year, month - 1, day)));
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
+function dayMoodClass(day) {
+  const percent = state.dailyGoalMl ? (day.drunkMl || 0) / state.dailyGoalMl : 0;
+  if (!day.drunkMl) return 'empty';
+  if (percent >= 1) return 'full';
+  if (percent >= .66) return 'high';
+  if (percent >= .33) return 'mid';
+  return 'low';
+}
+
+function calendarRecordFormMarkup(day, isFuture) {
+  const selectedCup = state.cups[0] || { id: 'manual', amountMl: 250 };
+  return `
+    <form class="calendar-form" id="calendarRecordForm">
+      <div class="form-grid two-cols">
+        <label class="field-label">使用水杯
+          <select id="calendarCupSelect" ${isFuture ? 'disabled' : ''}>
+            ${state.cups.map((cup) => `<option value="${escapeHtml(cup.id)}">${escapeHtml(cup.name)} · ${formatMl(cup.amountMl)}</option>`).join('')}
+            <option value="manual">手動輸入</option>
+          </select>
+        </label>
+        <label class="field-label">補記錄 ml
+          <input id="calendarAmountInput" type="number" min="1" step="1" value="${selectedCup.amountMl}" ${isFuture ? 'disabled' : ''} />
+        </label>
+      </div>
+      <button class="save-button" type="submit" ${isFuture ? 'disabled' : ''}>${iconMarkup('plus')}補上這天喝水</button>
+      <p class="tiny-copy">${isFuture ? '未來日期不能先記錄喝水。' : `單筆上限 ${formatMl(MAX_SINGLE_RECORD_ML)}，單日保護線 ${formatMl(MAX_DAILY_TOTAL_ML)}。補記錄的水量也會加入可灌溉水量。`}</p>
+    </form>
+  `;
+}
+
+function openCalendarEntry() {
+  const selectedDay = dayForDate(selectedCalendarDate, state, false);
+  const isFuture = isFutureDate(selectedCalendarDate);
+  $('#calendarEntryTitle').textContent = `${dateLabel(selectedCalendarDate)}補填喝水`;
+  $('#calendarEntrySub').textContent = isFuture ? '未來日期不能先記錄。' : '補上的水也可以拿去灌溉植物。';
+  $('#calendarEntryContent').innerHTML = `
+    <div class="calendar-entry-summary">
+      <div class="calendar-drop compact" style="--value:${Math.min(Math.round(((selectedDay.drunkMl || 0) / state.dailyGoalMl) * 100), 100) * 3.6}deg">
+        ${iconMarkup('drop', '')}
+      </div>
+      <div>
+        <strong>${formatMl(selectedDay.drunkMl || 0)}</strong>
+        <span>目前這天已記錄</span>
+      </div>
+    </div>
+    ${calendarRecordFormMarkup(selectedDay, isFuture)}
+    <button class="soft-button full-width" type="button" data-action="irrigate-from-calendar" ${dayWaterBalance(selectedCalendarDate) <= 0 ? 'disabled' : ''}>${iconMarkup('leaf')}用可灌溉水量澆花</button>
+  `;
+  $('#calendarEntryModal').classList.add('open');
+  $('#calendarEntryModal').setAttribute('aria-hidden', 'false');
+  hydrateIcons($('#calendarEntryContent'));
+}
+
+function closeCalendarEntry() {
+  $('#calendarEntryModal').classList.remove('open');
+  $('#calendarEntryModal').setAttribute('aria-hidden', 'true');
+}
+
+function renderCalendar() {
+  const cells = monthCells(calendarMonthKey);
+  const selectedDay = dayForDate(selectedCalendarDate, state, false);
+  const selectedPercent = state.dailyGoalMl ? Math.round(((selectedDay.drunkMl || 0) / state.dailyGoalMl) * 100) : 0;
+  const isFuture = isFutureDate(selectedCalendarDate);
+  const selectedAvailable = dayWaterBalance(selectedCalendarDate);
+  const monthTotal = cells
+    .filter(Boolean)
+    .reduce((sum, key) => sum + (state.days?.[key]?.drunkMl || 0), 0);
+  const activeDays = cells.filter((key) => key && (state.days?.[key]?.drunkMl || 0) > 0).length;
+
+  $('#screen-calendar').innerHTML = `
+    <div class="section-title">
+      <h2>喝水月曆</h2>
+      <p>每天的水量會變成日期上的小水色。</p>
+    </div>
+
+    <div class="card calendar-card">
+      <div class="calendar-top">
+        <button class="mini-action" type="button" data-action="calendar-prev" aria-label="上個月">${iconMarkup('arrowLeft', '')}</button>
+        <div>
+          <h2 class="card-title">${monthLabel(calendarMonthKey)}</h2>
+          <p class="card-sub">${activeDays} 天有喝水 · 本月 ${formatMl(monthTotal)}</p>
+        </div>
+        <button class="mini-action" type="button" data-action="calendar-next" aria-label="下個月">${iconMarkup('arrowRight', '')}</button>
+      </div>
+      <div class="calendar-week">
+        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+      </div>
+      <div class="water-calendar">
+        ${cells.map((key) => {
+          if (!key) return '<span class="water-day blank"></span>';
+          const day = dayForDate(key, state, false);
+          const percent = state.dailyGoalMl ? clamp(Math.round(((day.drunkMl || 0) / state.dailyGoalMl) * 100), 0, 140) : 0;
+          const fill = clamp(percent, 0, 100);
+          return `
+            <button class="water-day ${dayMoodClass(day)} ${key === selectedCalendarDate ? 'active' : ''} ${key === todayKey() ? 'today' : ''}" type="button" data-action="select-calendar-date" data-date="${key}" style="--fill:${fill}%">
+              <span>${dateFromKey(key).getDate()}</span>
+              <i></i>
+              <b>${day.drunkMl ? `${Math.min(percent, 999)}%` : ''}</b>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="card selected-day-card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${dateLabel(selectedCalendarDate)}</h2>
+          <p class="card-sub">${isFuture ? '這天還沒到。' : selectedDay.records.length ? `${selectedDay.records.length} 筆紀錄` : '還沒有喝水紀錄，可以補上。'}</p>
+        </div>
+        <span class="status-chip">${formatMl(selectedDay.drunkMl || 0)}</span>
+      </div>
+      <div class="calendar-day-visual">
+        <div class="calendar-drop" style="--value:${Math.min(selectedPercent, 100) * 3.6}deg">
+          ${iconMarkup('drop', '')}
+        </div>
+        <div class="metric-row">
+          <span><b>當日達成</b><b>${Math.min(selectedPercent, 999)}%</b></span>
+          <div class="progress aqua"><i style="--value:${Math.min(selectedPercent, 100)}%"></i></div>
+          <span><b>已灌溉自這天</b><b>${formatMl(selectedDay.irrigatedMl || 0)}</b></span>
+        </div>
+      </div>
+      <div class="button-row">
+        <button class="primary-button" type="button" data-action="open-calendar-entry" ${isFuture ? 'disabled' : ''}>${iconMarkup('plus')}補填這一天</button>
+        <button class="soft-button" type="button" data-action="irrigate-from-calendar" ${selectedAvailable <= 0 ? 'disabled' : ''}>${iconMarkup('leaf')}去灌溉</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">這天的紀錄</h2>
+          <p class="card-sub">補記錄會同步到資料庫，水量也能拿去灌溉。</p>
+        </div>
+      </div>
+      <div class="record-list">
+        ${selectedDay.records.length ? selectedDay.records.slice(0, 8).map(renderRecord).join('') : '<div class="empty-state">選一個水杯或輸入 ml，就能替這天補水。</div>'}
+      </div>
+    </div>
+  `;
+}
+
 function renderGarden() {
   const flower = activeFlower();
   const stage = plantStage();
@@ -716,6 +1027,7 @@ function renderSettings() {
 function render() {
   renderHome();
   renderCups();
+  renderCalendar();
   renderGarden();
   renderMedals();
   renderSettings();
@@ -804,20 +1116,31 @@ function updateGoalStats() {
   state.stats.bestStreak = Math.max(state.stats.bestStreak || 0, streak);
 }
 
-async function logCup(cupId) {
-  const cup = state.cups.find((item) => item.id === cupId);
-  if (!cup) return;
-  const day = today();
+async function recordWater({ date = todayKey(), cupId = '', amountMl, cupName, icon = 'leafCup', source = 'cup' }) {
+  if (isFutureDate(date)) {
+    showToast('未來日期不能先記錄');
+    return false;
+  }
+
+  const amount = Math.round(Number(amountMl || 0));
+  const issue = hydrationSafetyIssue(date, amount);
+  if (issue) {
+    showSafetyModal(issue);
+    return false;
+  }
+
+  const day = dayForDate(date);
   const now = new Date();
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hour: '2-digit', hour12: false }).format(now));
   const record = {
-    id: `${todayKey()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    date: todayKey(),
-    cupId: cup.id,
-    cupName: cup.name,
-    icon: cup.icon,
-    amountMl: Number(cup.amountMl),
-    at: now.toISOString()
+    id: `${date}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    date,
+    cupId,
+    cupName,
+    icon,
+    amountMl: amount,
+    at: now.toISOString(),
+    source
   };
 
   day.drunkMl += record.amountMl;
@@ -825,30 +1148,51 @@ async function logCup(cupId) {
   state.waterBankMl += record.amountMl;
   state.stats.totalDrunkMl += record.amountMl;
   state.stats.totalRecords += 1;
-  if (hour < 10) state.stats.morningLogs += 1;
-  if (hour >= 21) state.stats.nightLogs += 1;
+  if (date === todayKey() && hour < 10) state.stats.morningLogs += 1;
+  if (date === todayKey() && hour >= 21) state.stats.nightLogs += 1;
+  if (source === 'calendar') state.stats.calendarBackfills += 1;
   updateGoalStats();
   evaluateMedals();
   render();
-  showToast(`${cup.name} +${record.amountMl} ml`);
+  showToast(`${dateLabel(date)} +${record.amountMl} ml`);
 
   try {
     await saveRecord(record);
   } catch {
     showToast('同步失敗，已保留在本機');
   }
+
+  return true;
 }
 
-async function irrigatePlant() {
-  if (state.waterBankMl <= 0) return;
+async function logCup(cupId) {
+  const cup = state.cups.find((item) => item.id === cupId);
+  if (!cup) return;
+  await recordWater({
+    date: todayKey(),
+    cupId: cup.id,
+    cupName: cup.name,
+    icon: cup.icon,
+    amountMl: Number(cup.amountMl),
+    source: 'cup'
+  });
+}
+
+async function irrigatePlant(sourceDate = null) {
+  if (state.waterBankMl <= 0) return false;
+  if (sourceDate && dayWaterBalance(sourceDate) <= 0) {
+    showToast('這一天沒有可灌溉水量');
+    return false;
+  }
   const plant = state.activePlant;
   const need = Math.max(0, plant.waterNeedMl - plant.wateredMl);
-  if (need <= 0) return;
-  const amount = Math.min(state.waterBankMl, need);
+  if (need <= 0) return false;
+  const wantedAmount = Math.min(state.waterBankMl, need);
+  const amount = applyIrrigationSource(wantedAmount, sourceDate);
+  if (amount <= 0) return false;
   plant.wateredMl += amount;
   plant.stage = plantStage(plant);
   state.waterBankMl -= amount;
-  today().irrigatedMl += amount;
   state.stats.totalIrrigatedMl += amount;
 
   let completedFlower = null;
@@ -876,6 +1220,7 @@ async function irrigatePlant() {
   } catch {
     showToast('同步失敗，已保留在本機');
   }
+  return true;
 }
 
 async function addCup(form) {
@@ -1095,6 +1440,7 @@ function closeReveal() {
 }
 
 function switchScreen(screen) {
+  const changedScreen = activeScreen !== screen;
   activeScreen = screen;
   if (!state.stats.visitedTabs.includes(screen)) {
     state.stats.visitedTabs.push(screen);
@@ -1102,6 +1448,7 @@ function switchScreen(screen) {
     saveState().catch(() => {});
   }
   render();
+  if (changedScreen) $('.phone-body').scrollTop = 0;
 }
 
 async function saveGoalFromSettings() {
@@ -1169,6 +1516,31 @@ document.addEventListener('click', async (event) => {
   if (action === 'log-cup') await logCup(actionNode.dataset.cupId);
   if (action === 'irrigate') await irrigatePlant();
   if (action === 'delete-cup') await deleteCup(actionNode.dataset.cupId);
+  if (action === 'calendar-prev') {
+    calendarMonthKey = shiftMonth(calendarMonthKey, -1);
+    render();
+  }
+  if (action === 'calendar-next') {
+    calendarMonthKey = shiftMonth(calendarMonthKey, 1);
+    render();
+  }
+  if (action === 'select-calendar-date') {
+    selectedCalendarDate = actionNode.dataset.date;
+    calendarMonthKey = selectedCalendarDate.slice(0, 7);
+    render();
+    if (isFutureDate(selectedCalendarDate)) {
+      showToast('未來日期不能先記錄');
+    } else {
+      openCalendarEntry();
+    }
+  }
+  if (action === 'open-calendar-entry') {
+    openCalendarEntry();
+  }
+  if (action === 'irrigate-from-calendar') {
+    const didIrrigate = await irrigatePlant(selectedCalendarDate);
+    if (didIrrigate) closeCalendarEntry();
+  }
   if (action === 'select-cup-icon') {
     selectedCupIcon = actionNode.dataset.iconId;
     renderCups();
@@ -1217,6 +1589,8 @@ document.addEventListener('click', async (event) => {
   if (action === 'enable-reminder') await enableReminder();
   if (action === 'close-medal') closeMedal();
   if (action === 'close-reveal') closeReveal();
+  if (action === 'close-safety') closeSafety();
+  if (action === 'close-calendar-entry') closeCalendarEntry();
   if (action === 'view-garden') {
     closeReveal();
     switchScreen('garden');
@@ -1228,11 +1602,33 @@ document.addEventListener('submit', async (event) => {
     event.preventDefault();
     await addCup(event.target);
   }
+  if (event.target.id === 'calendarRecordForm') {
+    event.preventDefault();
+    const cupId = $('#calendarCupSelect').value;
+    const cup = state.cups.find((item) => item.id === cupId);
+    const amount = Math.round(Number($('#calendarAmountInput').value));
+    await recordWater({
+      date: selectedCalendarDate,
+      cupId: cup?.id || 'manual',
+      cupName: cup?.name || '手動補記錄',
+      icon: cup?.icon || 'leafCup',
+      amountMl: amount,
+      source: 'calendar'
+    });
+    if (!$('#safetyModal').classList.contains('open')) {
+      closeCalendarEntry();
+    }
+  }
 });
 
 document.addEventListener('change', async (event) => {
   if (event.target.id === 'reminderSelect') {
     await updateReminder();
+  }
+  if (event.target.id === 'calendarCupSelect') {
+    const cup = state.cups.find((item) => item.id === event.target.value);
+    const amountInput = $('#calendarAmountInput');
+    if (cup && amountInput) amountInput.value = cup.amountMl;
   }
 });
 
@@ -1244,6 +1640,14 @@ $('#revealModal').addEventListener('click', (event) => {
 });
 $('#medalModal').addEventListener('click', (event) => {
   if (event.target === $('#medalModal')) closeMedal();
+});
+$('#closeSafety').addEventListener('click', closeSafety);
+$('#safetyModal').addEventListener('click', (event) => {
+  if (event.target === $('#safetyModal')) closeSafety();
+});
+$('#closeCalendarEntry').addEventListener('click', closeCalendarEntry);
+$('#calendarEntryModal').addEventListener('click', (event) => {
+  if (event.target === $('#calendarEntryModal')) closeCalendarEntry();
 });
 
 hydrateIcons();

@@ -9,6 +9,8 @@ const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const DEFAULT_USER_ID = 'main';
 const STATE_PATH = (userId) => `users/${userId}/appData/waterBloomState`;
 const RECORDS_PATH = (userId) => `users/${userId}/waterRecords`;
+const MAX_SINGLE_RECORD_ML = 1000;
+const MAX_DAILY_TOTAL_ML = 6000;
 
 let storeBundle = await createStore();
 
@@ -54,6 +56,7 @@ function defaultState() {
       goalEdits: 0,
       morningLogs: 0,
       nightLogs: 0,
+      calendarBackfills: 0,
       visitedTabs: ['home']
     },
     updatedAt: new Date().toISOString()
@@ -64,6 +67,54 @@ function cleanId(value) {
   return String(value || '')
     .replace(/[^a-zA-Z0-9_-]/g, '')
     .slice(0, 80);
+}
+
+function isValidDateKey(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function requestError(message, status = 400) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+function assertHydrationRecord(record) {
+  if (!record?.id || !isValidDateKey(record.date) || !Number.isFinite(Number(record.amountMl))) {
+    throw requestError('Invalid water record payload.');
+  }
+
+  const amount = Math.round(Number(record.amountMl));
+  if (record.date > dateKey()) {
+    throw requestError('Future dates cannot be recorded.');
+  }
+  if (amount < 1) {
+    throw requestError('Water amount must be greater than 0 ml.');
+  }
+  if (amount > MAX_SINGLE_RECORD_ML) {
+    throw requestError(`Single water record cannot exceed ${MAX_SINGLE_RECORD_ML} ml.`);
+  }
+
+  return amount;
+}
+
+function assertHydrationState(state) {
+  const days = state?.days || {};
+  for (const [key, day] of Object.entries(days)) {
+    if (!isValidDateKey(key)) {
+      throw requestError('Invalid date key in app state.');
+    }
+    if (key > dateKey()) {
+      throw requestError('Future dates cannot be recorded.');
+    }
+    const drunkMl = Math.round(Number(day?.drunkMl || 0));
+    if (drunkMl > MAX_DAILY_TOTAL_ML) {
+      throw requestError(`Daily water total cannot exceed ${MAX_DAILY_TOTAL_ML} ml.`);
+    }
+    for (const record of day?.records || []) {
+      assertHydrationRecord(record);
+    }
+  }
 }
 
 async function readJson(req) {
@@ -95,6 +146,7 @@ async function getAppState(userId) {
 }
 
 async function saveAppState(userId, state) {
+  assertHydrationState(state);
   const nextState = {
     ...state,
     updatedAt: new Date().toISOString()
@@ -105,16 +157,21 @@ async function saveAppState(userId, state) {
 
 async function saveWaterRecord(userId, body) {
   const record = body.record;
-  if (!record?.id || !record?.date || !Number.isFinite(Number(record.amountMl))) {
-    const error = new Error('Invalid water record payload.');
-    error.status = 400;
-    throw error;
+  const amountMl = assertHydrationRecord(record);
+  if (body.state) {
+    assertHydrationState(body.state);
+  } else {
+    const state = await getAppState(userId);
+    const currentTotal = Number(state.days?.[record.date]?.drunkMl || 0);
+    if (currentTotal + amountMl > MAX_DAILY_TOTAL_ML) {
+      throw requestError(`Daily water total cannot exceed ${MAX_DAILY_TOTAL_ML} ml.`);
+    }
   }
 
   const safeRecord = {
     ...record,
     id: cleanId(record.id),
-    amountMl: Math.max(1, Math.round(Number(record.amountMl))),
+    amountMl,
     savedAt: new Date().toISOString()
   };
 
