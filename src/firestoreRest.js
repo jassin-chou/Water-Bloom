@@ -87,7 +87,8 @@ export class FirestoreStore {
       const body = await response.text();
       throw new Error(`Firestore request failed: ${response.status} ${body}`);
     }
-    return response.json();
+    const text = await response.text();
+    return text ? JSON.parse(text) : {};
   }
 
   async getDoc(documentPath) {
@@ -109,17 +110,31 @@ export class FirestoreStore {
   }
 
   async listCollection(collectionPath) {
-    const token = await getAccessToken(this.serviceAccount, DATASTORE_SCOPE);
-    const response = await fetch(`${this.baseUrl}/${encodePath(collectionPath)}?pageSize=100`, {
-      headers: { authorization: `Bearer ${token}` }
-    });
-    if (response.status === 404) return [];
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(`Firestore list failed: ${response.status} ${body}`);
-    }
-    const data = await response.json();
-    return (data.documents || []).map((doc) => ({ id: documentId(doc.name), ...fromFirestoreFields(doc.fields || {}) }));
+    const documents = [];
+    let pageToken = '';
+    do {
+      const token = await getAccessToken(this.serviceAccount, DATASTORE_SCOPE);
+      const query = new URLSearchParams({ pageSize: '300' });
+      if (pageToken) query.set('pageToken', pageToken);
+      const response = await fetch(`${this.baseUrl}/${encodePath(collectionPath)}?${query}`, {
+        headers: { authorization: `Bearer ${token}` }
+      });
+      if (response.status === 404) return documents;
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(`Firestore list failed: ${response.status} ${body}`);
+      }
+      const data = await response.json();
+      for (const doc of data.documents || []) {
+        documents.push({ id: documentId(doc.name), ...fromFirestoreFields(doc.fields || {}) });
+      }
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
+    return documents;
+  }
+
+  async deleteDoc(documentPath) {
+    await this.request(documentPath, { method: 'DELETE' });
   }
 }
 
@@ -136,6 +151,10 @@ export class MemoryStore {
     const existing = this.docs.get(documentPath) || {};
     const id = documentPath.split('/').pop();
     this.docs.set(documentPath, { id, ...existing, ...data });
+  }
+
+  async deleteDoc(documentPath) {
+    this.docs.delete(documentPath);
   }
 
   async listCollection(collectionPath) {

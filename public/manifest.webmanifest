@@ -1,0 +1,16 @@
+{
+  "name": "Water Bloom 喝水種花",
+  "short_name": "Water Bloom",
+  "description": "記錄每天喝的水，用它灌溉植物、蒐集花朵與獎牌。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdf8",
+  "theme_color": "#fffdf8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Water Bloom | 喝水種花 POC</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23dff1e8'/%3E%3Cpath d='M32 8C23 20 17 28 17 39a15 15 0 0 0 30 0C47 28 41 20 32 8Z' fill='none' stroke='%231f7a5b' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M32 40c2-9 8-14 18-15-3 9-9 14-18 15Z' fill='none' stroke='%231f7a5b' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/styles.css" />
+  <meta name="theme-color" content="#fffdf8" />
+  <meta name="description" content="喝水種花：記錄每天喝的水，用它灌溉植物、蒐集花朵與獎牌。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Water Bloom" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="app-shell" aria-live="polite">
@@ -100,6 +106,21 @@
           </div>
         </div>
 
+        <div class="modal-backdrop" id="sheetModal" aria-hidden="true">
+          <div class="entry-modal sheet-card" id="sheetCard" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+            <div class="modal-head">
+              <div>
+                <h2 id="sheetTitle"></h2>
+                <p id="sheetSub"></p>
+              </div>
+              <button class="modal-close" id="closeSheet" type="button" aria-label="關閉">
+                <span data-icon="x"></span>
+              </button>
+            </div>
+            <div id="sheetContent"></div>
+          </div>
+        </div>
+
         <div class="modal-backdrop" id="calendarEntryModal" aria-hidden="true">
           <div class="entry-modal calendar-entry-card" role="dialog" aria-modal="true" aria-labelledby="calendarEntryTitle">
             <div class="modal-head">
@@ -118,7 +139,7 @@
     </section>
   </main>
 
-  <div class="toast" id="toast" role="status"></div>
-  <script src="/app.js" type="module"></script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" type="module"></script>
 </body>
 </html>
